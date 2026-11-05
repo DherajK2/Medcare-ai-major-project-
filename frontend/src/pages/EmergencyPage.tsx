@@ -321,11 +321,27 @@ export default function EmergencyPage() {
             handleUpdateInquiryStatus(log.inquiry_id, 'Call Unanswered');
           }
         } else {
-          if (insights.stock_status?.toLowerCase().includes('reserved') || (insights.reference_number && insights.duty_officer)) {
+          if (
+            insights.stock_status?.toLowerCase().includes('reserved') ||
+            (insights.reference_number && insights.duty_officer) ||
+            insights.status === 'Units Reserved'
+          ) {
             handleUpdateInquiryStatus(log.inquiry_id, 'Units Reserved');
-          } else if (insights.stock_status?.toLowerCase().includes('out of stock') || insights.stock_status?.toLowerCase().includes('unavailable')) {
+          } else if (
+            insights.is_out_of_stock ||
+            insights.blood_available === 'no' ||
+            insights.status === 'Out of Stock' ||
+            insights.stock_status?.toLowerCase().includes('out of stock') ||
+            insights.stock_status?.toLowerCase().includes('not available') ||
+            insights.stock_status?.toLowerCase().includes('unavailable')
+          ) {
             handleUpdateInquiryStatus(log.inquiry_id, 'Out of Stock');
-          } else if (insights.is_unanswered || insights.status === 'Call Unanswered' || insights.stock_status?.toLowerCase().includes('unanswered') || insights.stock_status?.toLowerCase().includes('no response')) {
+          } else if (
+            insights.is_unanswered ||
+            insights.status === 'Call Unanswered' ||
+            insights.stock_status?.toLowerCase().includes('unanswered') ||
+            insights.stock_status?.toLowerCase().includes('no response')
+          ) {
             handleUpdateInquiryStatus(log.inquiry_id, 'Call Unanswered');
           }
         }
@@ -431,9 +447,20 @@ export default function EmergencyPage() {
                 handleUpdateInquiryStatus(selectedInsightsLog.inquiry_id, 'Call Unanswered');
               }
             } else {
-              if (insights.stock_status?.toLowerCase().includes('reserved') || (insights.reference_number && insights.duty_officer)) {
+              if (
+                insights.stock_status?.toLowerCase().includes('reserved') ||
+                (insights.reference_number && insights.duty_officer) ||
+                insights.status === 'Units Reserved'
+              ) {
                 handleUpdateInquiryStatus(selectedInsightsLog.inquiry_id, 'Units Reserved');
-              } else if (insights.stock_status?.toLowerCase().includes('out of stock') || insights.stock_status?.toLowerCase().includes('unavailable')) {
+              } else if (
+                insights.is_out_of_stock ||
+                insights.blood_available === 'no' ||
+                insights.status === 'Out of Stock' ||
+                insights.stock_status?.toLowerCase().includes('out of stock') ||
+                insights.stock_status?.toLowerCase().includes('not available') ||
+                insights.stock_status?.toLowerCase().includes('unavailable')
+              ) {
                 handleUpdateInquiryStatus(selectedInsightsLog.inquiry_id, 'Out of Stock');
               } else if (insights.is_unanswered || insights.status === 'Call Unanswered' || insights.stock_status?.toLowerCase().includes('unanswered')) {
                 handleUpdateInquiryStatus(selectedInsightsLog.inquiry_id, 'Call Unanswered');
@@ -482,9 +509,20 @@ export default function EmergencyPage() {
                   handleUpdateInquiryStatus(inq.inquiry_id, 'Call Unanswered');
                 }
               } else {
-                if (insights.stock_status?.toLowerCase().includes('reserved') || (insights.reference_number && insights.duty_officer)) {
+                if (
+                  insights.stock_status?.toLowerCase().includes('reserved') ||
+                  (insights.reference_number && insights.duty_officer) ||
+                  insights.status === 'Units Reserved'
+                ) {
                   handleUpdateInquiryStatus(inq.inquiry_id, 'Units Reserved');
-                } else if (insights.stock_status?.toLowerCase().includes('out of stock') || insights.stock_status?.toLowerCase().includes('unavailable')) {
+                } else if (
+                  insights.is_out_of_stock ||
+                  insights.blood_available === 'no' ||
+                  insights.status === 'Out of Stock' ||
+                  insights.stock_status?.toLowerCase().includes('out of stock') ||
+                  insights.stock_status?.toLowerCase().includes('not available') ||
+                  insights.stock_status?.toLowerCase().includes('unavailable')
+                ) {
                   handleUpdateInquiryStatus(inq.inquiry_id, 'Out of Stock');
                 } else if (insights.is_unanswered || insights.status === 'Call Unanswered') {
                   handleUpdateInquiryStatus(inq.inquiry_id, 'Call Unanswered');
@@ -939,6 +977,25 @@ export default function EmergencyPage() {
     const distance = calculateDistance(userLocation[0], userLocation[1], bb.latitude, bb.longitude);
     return { ...bb, distance };
   }).sort((a, b) => (a.distance || 0) - (b.distance || 0));
+
+  const isInsightsOutOfStock = Boolean(
+    activeInsightsData && (
+      activeInsightsData.is_out_of_stock ||
+      activeInsightsData.blood_available === 'no' ||
+      activeInsightsData.status === 'Out of Stock' ||
+      activeInsightsData.stock_status?.toLowerCase().includes('not available') ||
+      activeInsightsData.stock_status?.toLowerCase().includes('out of stock') ||
+      activeInsightsData.stock_status?.toLowerCase().includes('unavailable')
+    )
+  );
+
+  const isInsightsCallInProgress = Boolean(
+    activeInsightsData &&
+    !activeInsightsData.has_live_transcript &&
+    (activeInsightsData.status?.toLowerCase().includes('ringing') ||
+     activeInsightsData.stock_status?.toLowerCase().includes('ringing') ||
+     activeInsightsData.stock_status?.toLowerCase().includes('in progress'))
+  );
 
   return (
     <div className="space-y-8 max-w-5xl mx-auto pb-10">
@@ -2186,8 +2243,135 @@ export default function EmergencyPage() {
                       </div>
                     </div>
                   </div>
+                ) : isInsightsOutOfStock ? (
+                  /* ⚠️ Blood Bank Out of Stock / Unavailability Alert Card */
+                  <div className="p-4 bg-gradient-to-br from-rose-50/95 via-red-50/80 to-amber-50/90 border border-rose-300 rounded-2xl space-y-3 shadow-2xs">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-600 text-white shadow-xs">
+                          <AlertTriangle size={15} />
+                        </span>
+                        <div>
+                          <h4 className="text-xs font-black text-rose-950 uppercase tracking-wide">
+                            Sarvam AI Blood Bank Status
+                          </h4>
+                          <span className="text-[10px] font-bold text-rose-700 flex items-center gap-1">
+                            <span>❌</span>
+                            <span>{activeInsightsData.stock_status || 'Blood Not Available / Out of Stock'}</span>
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="bg-rose-700 text-white font-bold text-[10px] px-2.5 py-1 rounded-lg shadow-xs flex items-center gap-1">
+                          <span>⚠️</span>
+                          <span>Shortage / High Demand</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => selectedInsightsLog && handleOpenInsightsModal(selectedInsightsLog, insightsLanguage)}
+                          disabled={isLoadingInsights}
+                          className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-800 hover:text-rose-950 bg-rose-100 hover:bg-rose-200 px-2.5 py-1 rounded-lg transition-colors cursor-pointer border border-rose-300 shadow-2xs"
+                          title="Sync latest call transcript and variables from Sarvam"
+                        >
+                          <RefreshCw size={11} className={isLoadingInsights ? "animate-spin" : ""} />
+                          <span>Sync Sarvam</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* High-fidelity Narrative Summary */}
+                    <div className="p-3 bg-white/95 rounded-xl border border-rose-200/90 shadow-2xs">
+                      <p className="text-xs text-gray-900 font-medium leading-relaxed">
+                        "{activeInsightsData.stock_availability_summary || activeInsightsData.call_summary}"
+                      </p>
+                    </div>
+
+                    {/* Summary Metric Chips */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                      <div className="bg-rose-100/70 p-2 rounded-xl border border-rose-200/70 text-center">
+                        <span className="text-[10px] font-bold text-rose-800 uppercase block">Units Needed</span>
+                        <span className="text-xs font-black text-rose-950">{activeInsightsData.units_needed} of {activeInsightsData.blood_group}</span>
+                      </div>
+                      <div className="bg-rose-100/70 p-2 rounded-xl border border-rose-200/70 text-center">
+                        <span className="text-[10px] font-bold text-rose-800 uppercase block">Facility Contacted</span>
+                        <span className="text-xs font-black text-rose-950 truncate block">{activeInsightsData.blood_bank_name || selectedInsightsLog.blood_bank_name}</span>
+                      </div>
+                      <div className="bg-rose-100/70 p-2 rounded-xl border border-rose-200/70 text-center">
+                        <span className="text-[10px] font-bold text-rose-800 uppercase block">Inventory State</span>
+                        <span className="text-xs font-black text-rose-950">Not Available</span>
+                      </div>
+                      <div className="bg-rose-100/70 p-2 rounded-xl border border-rose-200/70 text-center">
+                        <span className="text-[10px] font-bold text-rose-800 uppercase block">Recommended Next</span>
+                        <span className="text-xs font-black text-rose-950 truncate block" title={activeInsightsData.recommended_facility || 'Alternate Bank'}>
+                          {activeInsightsData.recommended_facility || 'Alternate Bank'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ) : isInsightsCallInProgress ? (
+                  /* 📞 Blood Bank Call In Progress / Ringing Card */
+                  <div className="p-4 bg-gradient-to-br from-amber-50/90 via-orange-50/70 to-amber-50/90 border border-amber-200 rounded-2xl space-y-3 shadow-2xs">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-600 text-white shadow-xs">
+                          <Radio size={15} className="animate-pulse" />
+                        </span>
+                        <div>
+                          <h4 className="text-xs font-black text-amber-950 uppercase tracking-wide">
+                            Sarvam AI Voice Dispatch Active
+                          </h4>
+                          <span className="text-[10px] font-bold text-amber-700">
+                            Call In Progress / Ringing Duty Officer...
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="bg-amber-600 text-white font-bold text-[10px] px-2.5 py-1 rounded-lg shadow-xs flex items-center gap-1">
+                          <span className="animate-pulse">●</span>
+                          <span>Connecting...</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => selectedInsightsLog && handleOpenInsightsModal(selectedInsightsLog, insightsLanguage)}
+                          disabled={isLoadingInsights}
+                          className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-800 hover:text-amber-950 bg-amber-100 hover:bg-amber-200 px-2.5 py-1 rounded-lg transition-colors cursor-pointer border border-amber-300 shadow-2xs"
+                          title="Sync latest call transcript and variables from Sarvam"
+                        >
+                          <RefreshCw size={11} className={isLoadingInsights ? "animate-spin" : ""} />
+                          <span>Sync Telephony</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="p-3 bg-white/95 rounded-xl border border-amber-200/90 shadow-2xs">
+                      <p className="text-xs text-gray-900 font-medium leading-relaxed">
+                        "{activeInsightsData.stock_availability_summary || activeInsightsData.call_summary}"
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                      <div className="bg-amber-100/70 p-2 rounded-xl border border-amber-200/70 text-center">
+                        <span className="text-[10px] font-bold text-amber-800 uppercase block">Units Requested</span>
+                        <span className="text-xs font-black text-amber-950">{activeInsightsData.units_needed} of {activeInsightsData.blood_group}</span>
+                      </div>
+                      <div className="bg-amber-100/70 p-2 rounded-xl border border-amber-200/70 text-center">
+                        <span className="text-[10px] font-bold text-amber-800 uppercase block">Blood Bank</span>
+                        <span className="text-xs font-black text-amber-950 truncate block">{activeInsightsData.blood_bank_name || selectedInsightsLog.blood_bank_name}</span>
+                      </div>
+                      <div className="bg-amber-100/70 p-2 rounded-xl border border-amber-200/70 text-center">
+                        <span className="text-[10px] font-bold text-amber-800 uppercase block">Call Status</span>
+                        <span className="text-xs font-black text-amber-950">Ringing / Talking</span>
+                      </div>
+                      <div className="bg-amber-100/70 p-2 rounded-xl border border-amber-200/70 text-center">
+                        <span className="text-[10px] font-bold text-amber-800 uppercase block">Gateway</span>
+                        <span className="text-xs font-black text-amber-950 truncate block">Sarvam Samvaad</span>
+                      </div>
+                    </div>
+                  </div>
                 ) : (
-                  /* 🩸 Blood Bank Reservation Summary Card */
+                  /* 🩸 Blood Bank Reservation Summary Card (Confirmed & Reserved) */
                   <div className="p-4 bg-gradient-to-br from-emerald-50/90 via-teal-50/70 to-emerald-50/90 border border-emerald-200 rounded-2xl space-y-3 shadow-2xs">
                     <div className="flex items-center justify-between flex-wrap gap-2">
                       <div className="flex items-center gap-2">
@@ -2256,7 +2440,7 @@ export default function EmergencyPage() {
                           {activeInsightsData.duty_officer ? 'Attending Staff' : 'Voice Persona'}
                         </span>
                         <span className="text-xs font-black text-emerald-950 truncate block">
-                          {activeInsightsData.duty_officer || 'Shubh (Bulbul:v3)'}
+                          {activeInsightsData.duty_officer || 'Blood Bank Duty Officer'}
                         </span>
                       </div>
                     </div>
@@ -2285,14 +2469,33 @@ export default function EmergencyPage() {
 
                 {/* Action Items / Caregiver Checklist */}
                 {activeInsightsData.action_items && activeInsightsData.action_items.length > 0 && (
-                  <div className="p-3.5 bg-blue-50/80 rounded-2xl border border-blue-200 text-xs space-y-2">
-                    <span className="font-bold text-blue-950 flex items-center gap-1.5 text-xs">
-                      📋 Action Checklist & Protocols
+                  <div className={`p-3.5 rounded-2xl border text-xs space-y-2 ${
+                    isInsightsOutOfStock
+                      ? 'bg-rose-50/80 border-rose-200'
+                      : 'bg-blue-50/80 border-blue-200'
+                  }`}>
+                    <span className={`font-bold flex items-center gap-1.5 text-xs ${
+                      isInsightsOutOfStock ? 'text-rose-950' : 'text-blue-950'
+                    }`}>
+                      {isInsightsOutOfStock ? (
+                        <>
+                          <AlertTriangle size={14} className="text-rose-600 shrink-0" />
+                          <span>⚠️ Urgent Stock Shortage Protocols</span>
+                        </>
+                      ) : (
+                        <span>📋 Action Checklist & Protocols</span>
+                      )}
                     </span>
-                    <ul className="space-y-1.5 text-[11px] text-blue-900">
+                    <ul className={`space-y-1.5 text-[11px] ${
+                      isInsightsOutOfStock ? 'text-rose-950' : 'text-blue-900'
+                    }`}>
                       {activeInsightsData.action_items.map((item: string, idx: number) => (
-                        <li key={idx} className="flex items-start gap-2 bg-white/80 p-2 rounded-xl border border-blue-100">
-                          <span className="text-emerald-600 font-bold">✓</span>
+                        <li key={idx} className={`flex items-start gap-2 bg-white/90 p-2 rounded-xl border ${
+                          isInsightsOutOfStock ? 'border-rose-100' : 'border-blue-100'
+                        }`}>
+                          <span className={isInsightsOutOfStock ? "text-rose-600 font-bold" : "text-emerald-600 font-bold"}>
+                            {isInsightsOutOfStock ? "•" : "✓"}
+                          </span>
                           <span>{item}</span>
                         </li>
                       ))}
@@ -2353,8 +2556,16 @@ export default function EmergencyPage() {
                 <div className="pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 text-xs">
                     <span className="text-[10px] font-bold text-gray-400 uppercase">Status:</span>
-                    <span className="font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
-                      {selectedInsightsLog.status}
+                    <span className={`font-bold px-2.5 py-0.5 rounded text-xs ${
+                      isInsightsOutOfStock || selectedInsightsLog.status === 'Out of Stock'
+                        ? 'text-rose-800 bg-rose-100 border border-rose-200'
+                        : selectedInsightsLog.status === 'Units Reserved' || selectedInsightsLog.status === 'Emergency Acknowledged'
+                        ? 'text-emerald-800 bg-emerald-100 border border-emerald-200'
+                        : selectedInsightsLog.status === 'Call Unanswered'
+                        ? 'text-gray-700 bg-gray-100 border border-gray-200'
+                        : 'text-amber-800 bg-amber-100 border border-amber-200'
+                    }`}>
+                      {isInsightsOutOfStock ? 'Out of Stock' : selectedInsightsLog.status}
                     </span>
                   </div>
 
@@ -2362,11 +2573,15 @@ export default function EmergencyPage() {
                     href={`https://wa.me/?text=${encodeURIComponent(
                       selectedInsightsLog.type === 'emergency_sos'
                         ? `🚨 *MEDCARE EMERGENCY VOICE SOS REPORT*\nPatient: ${selectedInsightsLog.patient_name}\nCondition: ${selectedInsightsLog.symptoms || selectedInsightsLog.emergency_type || 'Emergency Distress'}\nLocation: ${selectedInsightsLog.location || 'Mysuru'}\nStatus: ${activeInsightsData.triage_status || selectedInsightsLog.status}\nSummary: ${activeInsightsData.call_summary || activeInsightsData.stock_availability_summary}`
-                        : `🩸 *MEDCARE AI BLOOD AVAILABILITY REPORT*\nFacility: ${selectedInsightsLog.blood_bank_name}\nPatient: ${selectedInsightsLog.patient_name}\nRequirement: ${selectedInsightsLog.blood_group} (${selectedInsightsLog.units_needed})\nStatus: ${activeInsightsData.stock_status}\nSummary: ${activeInsightsData.stock_availability_summary}`
+                        : isInsightsOutOfStock
+                        ? `🩸 *MEDCARE AI BLOOD AVAILABILITY ALERT (OUT OF STOCK)*\nFacility: ${activeInsightsData.blood_bank_name || selectedInsightsLog.blood_bank_name}\nPatient: ${selectedInsightsLog.patient_name}\nRequirement: ${selectedInsightsLog.blood_group} (${selectedInsightsLog.units_needed})\nStatus: Out of Stock / High Demand\nRecommendation: ${activeInsightsData.recommended_facility || 'Contact Alternate Bank'}\nSummary: ${activeInsightsData.stock_availability_summary || activeInsightsData.call_summary}`
+                        : `🩸 *MEDCARE AI BLOOD AVAILABILITY REPORT*\nFacility: ${selectedInsightsLog.blood_bank_name}\nPatient: ${selectedInsightsLog.patient_name}\nRequirement: ${selectedInsightsLog.blood_group} (${selectedInsightsLog.units_needed})\nStatus: ${activeInsightsData.stock_status || selectedInsightsLog.status}\nSummary: ${activeInsightsData.stock_availability_summary || activeInsightsData.call_summary}`
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-all"
+                    className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-white font-bold text-xs shadow-xs transition-all ${
+                      isInsightsOutOfStock ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700'
+                    }`}
                   >
                     <span>💬 WhatsApp Summary</span>
                   </a>
